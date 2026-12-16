@@ -52,7 +52,10 @@ from uncertainty_trigger import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = "/data/zihan/my_project/results/day3_trigger"
+DEFAULT_OUTPUT = os.environ.get(
+    "CAM_POSE_DAY3_TRIGGER_OUTPUT",
+    str(REPO_ROOT.parent / "cam_pose_results" / "day3_trigger"),
+)
 
 
 def _now() -> str:

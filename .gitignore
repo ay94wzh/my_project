@@ -1,5 +1,23 @@
+# Local/private working documents
+.internal/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Large artifacts and logs (never commit)
+*.pth
+*.hdf5
+*.mp4
+*.log
 wandb/
 hf_weights/
+logs/
 **/checkpoints/
-**/__pycache__/
 **/demos/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

@@ -1738,7 +1738,7 @@ def evaluate(argv: argparse.Namespace) -> Dict[str, Any]:
     pose_name = os.path.splitext(os.path.basename(argv.test_poses_file))[0]
     output_dir = Path(argv.output_dir).expanduser().resolve()
     if output_dir == REPO_ROOT or REPO_ROOT in output_dir.parents:
-        raise SystemExit(f"output_dir {output_dir} is inside the repo; use /data/... instead")
+        raise SystemExit(f"output_dir {output_dir} is inside the repo; choose a path outside the repository")
     output_dir.mkdir(parents=True, exist_ok=True)
     records_path = output_dir / "records.jsonl"
 

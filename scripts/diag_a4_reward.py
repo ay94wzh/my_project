@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import json
 import math
 from pathlib import Path
@@ -29,7 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy.stats import fisher_exact
 
-DEFAULT_ROOT = Path("/data/zihan/my_project")
+DEFAULT_ROOT = Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
 DEFAULT_OUT = DEFAULT_ROOT / "results/analysis/a4_reward"
 
 EVAL_DIRS = {

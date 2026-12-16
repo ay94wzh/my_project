@@ -15,6 +15,7 @@ generated.  Outputs go to assets/media/ and must stay < 3 MB each.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -22,7 +23,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RESULTS = Path("/data/zihan/my_project/results")
+DEFAULT_RESULTS = Path(os.environ.get("CAM_POSE_RESULTS_DIR", "results"))
 DEFAULT_OUT = REPO_ROOT / "assets/media"
 DEFAULT_FFMPEG = "ffmpeg"
 DEFAULT_FFPROBE = "ffprobe"

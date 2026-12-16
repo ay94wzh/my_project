@@ -14,13 +14,14 @@ which representation ``residual_sac.py`` should consume.
 Run on the GPU server, e.g.::
 
     CUDA_VISIBLE_DEVICES=0 python scripts/probe_residual_features.py \
-        --ckpt /data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth \
-        --output /data/zihan/my_project/results/gate3/feature_probe.json
+        --ckpt <data_root>/table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth \
+        --output <data_root>/results/gate3/feature_probe.json
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 import time
@@ -47,9 +48,11 @@ from eval_noisy_pose import (  # noqa: E402
 from pose_noise import derive_flow_seed  # noqa: E402
 
 EEF_SITE_NAME = "gripper0_right_grip_site"
-DEFAULT_CKPT = (
-    "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/"
-    "epoch_30000.pth"
+DATA_ROOT = Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
+DEFAULT_CKPT = str(
+    DATA_ROOT
+    / "table1_smolvla_lift_with_conditioning_seed_0"
+    / "epoch_30000.pth"
 )
 
 
@@ -59,7 +62,7 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--config_json", default=None)
     parser.add_argument("--stats_json", default=None)
     parser.add_argument("--camera_poses_dir", default=None)
-    parser.add_argument("--output", default="/data/zihan/my_project/results/gate3/feature_probe.json")
+    parser.add_argument("--output", default=str(DATA_ROOT / "results" / "gate3" / "feature_probe.json"))
     parser.add_argument("--levels", nargs="+", default=["L2", "L3"])
     parser.add_argument("--max_steps", type=int, default=2000)
     parser.add_argument("--max_ep_steps", type=int, default=None)

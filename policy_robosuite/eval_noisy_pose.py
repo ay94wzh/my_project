@@ -51,7 +51,10 @@ from pose_noise import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT_DIR = "/data/zihan/my_project/results/gate1_noisy_pose"
+DEFAULT_OUTPUT_DIR = os.environ.get(
+    "CAM_POSE_EVAL_OUTPUT",
+    str(REPO_ROOT.parent / "cam_pose_results" / "gate1_noisy_pose"),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -876,7 +879,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     output_dir = Path(cli.output_dir).expanduser().resolve()
     if output_dir == REPO_ROOT or REPO_ROOT in output_dir.parents:
         raise SystemExit(
-            f"output_dir {output_dir} is inside the repo; use /data/... instead"
+            f"output_dir {output_dir} is inside the repo; choose a path outside the repository"
         )
     output_dir.mkdir(parents=True, exist_ok=True)
     records_path = output_dir / "records.jsonl"

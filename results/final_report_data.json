@@ -2,7 +2,7 @@
   "schema_version": 1,
   "description": "Single source of truth for the wrap-up report (from persisted results only)",
   "sources": {
-    "root": "/tmp/wrapup_root",
+    "root": "<data_root>",
     "files": [
       "results/gate3/summary/gate3_summary.json",
       "results/gate2/summary_v3/gate2_summary.json",
@@ -12,6 +12,9 @@
       "results/analysis/a4_reward/a4_summary.json",
       "results/analysis/a5_audit/a5_summary.json"
     ]
+  },
+  "cross_checks": {
+    "progress_md_checked": true
   },
   "method_labels": {
     "baseline1": {
@@ -11719,8 +11722,8 @@
   },
   "feature_probe_t4": {
     "generated_at": "2026-12-14 11:43:49",
-    "checkpoint": "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth",
-    "stats_json": "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/dataset_stats.json",
+    "checkpoint": "table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth",
+    "stats_json": "table1_smolvla_lift_with_conditioning_seed_0/dataset_stats.json",
     "levels": [
       "L2",
       "L3"
@@ -12066,8 +12069,8 @@
     "checkpoint_manifest": [
       {
         "method": "baseline1",
-        "eval_dir": "/data/zihan/my_project/results/gate1_noisy_pose",
-        "checkpoint_path": "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth",
+        "eval_dir": "results/gate1_noisy_pose",
+        "checkpoint_path": "table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth",
         "checkpoint_exists": true,
         "checkpoint_size_stored": 2627760462,
         "checkpoint_size_actual": 2627760462,
@@ -12085,8 +12088,8 @@
       },
       {
         "method": "baseline2_v2_step500",
-        "eval_dir": "/data/zihan/my_project/results/gate2/baseline2_v2_step500",
-        "checkpoint_path": "/data/zihan/my_project/dagger_runs/baseline2_ckpt_v2/step_500.pth",
+        "eval_dir": "results/gate2/baseline2_v2_step500",
+        "checkpoint_path": "dagger_runs/baseline2_ckpt_v2/step_500.pth",
         "checkpoint_exists": true,
         "checkpoint_size_stored": 997408755,
         "checkpoint_size_actual": 997408755,
@@ -12104,8 +12107,8 @@
       },
       {
         "method": "random_v2",
-        "eval_dir": "/data/zihan/my_project/dagger_runs/random_v2/final_eval",
-        "checkpoint_path": "/data/zihan/my_project/dagger_runs/random_v2/round_3/ckpt/final.pth",
+        "eval_dir": "dagger_runs/random_v2/final_eval",
+        "checkpoint_path": "dagger_runs/random_v2/round_3/ckpt/final.pth",
         "checkpoint_exists": true,
         "checkpoint_size_stored": 997375403,
         "checkpoint_size_actual": 997375403,
@@ -12123,8 +12126,8 @@
       },
       {
         "method": "uncertainty_v3",
-        "eval_dir": "/data/zihan/my_project/dagger_runs/uncertainty_v3/final_eval",
-        "checkpoint_path": "/data/zihan/my_project/dagger_runs/uncertainty_v3/round_3/ckpt/final.pth",
+        "eval_dir": "dagger_runs/uncertainty_v3/final_eval",
+        "checkpoint_path": "dagger_runs/uncertainty_v3/round_3/ckpt/final.pth",
         "checkpoint_exists": true,
         "checkpoint_size_stored": 997375403,
         "checkpoint_size_actual": 997375403,
@@ -12142,8 +12145,8 @@
       },
       {
         "method": "residual_potential_50k",
-        "eval_dir": "/data/zihan/my_project/results/gate3/residual_sac_potential_50k/final_eval",
-        "checkpoint_path": "/data/zihan/my_project/results/gate3/residual_sac_potential_50k/residual_sac.pth",
+        "eval_dir": "results/gate3/residual_sac_potential_50k/final_eval",
+        "checkpoint_path": "results/gate3/residual_sac_potential_50k/residual_sac.pth",
         "checkpoint_exists": true,
         "checkpoint_size_stored": 5414761,
         "checkpoint_size_actual": 5414761,
@@ -12161,8 +12164,8 @@
       },
       {
         "method": "residual_naive_50k",
-        "eval_dir": "/data/zihan/my_project/results/gate3/residual_sac_naive_50k/final_eval",
-        "checkpoint_path": "/data/zihan/my_project/results/gate3/residual_sac_naive_50k/residual_sac.pth",
+        "eval_dir": "results/gate3/residual_sac_naive_50k/final_eval",
+        "checkpoint_path": "results/gate3/residual_sac_naive_50k/residual_sac.pth",
         "checkpoint_exists": true,
         "checkpoint_size_stored": 5414761,
         "checkpoint_size_actual": 5414761,
@@ -12200,7 +12203,7 @@
       "mcnemar_p_discordant": 0.6875,
       "note": "Both use the same checkpoint and test_cameras first 50 poses, but Gate 0 train-time eval (eval.py) seeds numpy per episode and uses the global torch RNG for flow sampling, while NoisyPoseEvaluator derives a per-replan flow seed via derive_flow_seed(master, episode, replan). The 2-seed difference is consistent with different flow-sampling noise draws, not a different policy.",
       "stored_l0_parity": {
-        "path": "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/eval_epoch_30000_test_cameras/success_by_seed.json",
+        "path": "table1_smolvla_lift_with_conditioning_seed_0/eval_epoch_30000_test_cameras/success_by_seed.json",
         "n": 50,
         "gate1_success_rate": 0.52,
         "train_success_rate": 0.56,

@@ -22,6 +22,7 @@ a5_camera_overlap.json.
 from __future__ import annotations
 
 import argparse
+import os
 import csv
 import hashlib
 import json
@@ -31,8 +32,8 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
-DEFAULT_ROOT = Path("/data/zihan/my_project")
-DEFAULT_REPO = Path("/home/zihan/my_project")
+DEFAULT_ROOT = Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
+DEFAULT_REPO = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = DEFAULT_ROOT / "results/analysis/a5_audit"
 
 METHOD_DIRS = {

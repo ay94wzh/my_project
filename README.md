@@ -10,8 +10,7 @@ Built on *Do You Know Where Your Camera Is?* (ICRA 2026), which noted that camer
   <img src="assets/media/noisy_pose_comparison.gif" alt="Same-seed L2 comparison: Baseline 1 fails, Residual SAC naive succeeds" width="480">
 </p>
 
-*Above: L3 expert takeover demo. 
-Below: Baseline 1 fails vs. Residual SAC naive succeeds with a clear lift.*
+*Left: L3 expert takeover demo. Right: Baseline 1 fails vs. Residual SAC naive succeeds with a clear lift.*
 
 ---
 
@@ -74,6 +73,25 @@ When the camera has a fixed calibration error, asking a single model to sample m
 2. **Improve residual observability & constrain online updates** by using spatial-softmax / patch-level features decoupled from noisy Plücker maps, or applying KL-constrained online AWR / Flow-GRPO to the Action Expert.
 
 Original upstream installation, datasets, and training instructions are preserved in [README\_UPSTREAM.md](README_UPSTREAM.md).
+
+---
+
+## Repository Layout & Quick Checks
+
+```
+policy_robosuite/        # noise protocol, evaluator, DAgger loop, expert, reward shaping, Residual SAC
+policy_maniskill/        # upstream ManiSkill baseline code (unchanged)
+scripts/                 # CPU-only statistical/mechanistic diagnostics, export, figure & GIF generation
+tests/                   # CPU-only unit tests (pose noise, expert alignment, DAgger, rewards, SAC)
+results/                 # aggregated report data (final_report_data.json)
+assets/                  # figures and showcase GIFs
+reproduce/               # upstream reproduction entry points
+```
+
+```bash
+pytest tests/                              
+python scripts/plot_final_figures.py   
+```
 
 ---
 

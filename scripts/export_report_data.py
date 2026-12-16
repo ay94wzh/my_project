@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import json
 import math
 import re
@@ -21,7 +22,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ROOT = Path("/data/zihan/my_project")
+DEFAULT_ROOT = Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
 DEFAULT_OUTPUT = REPO_ROOT / "results/final_report_data.json"
 
 LEVELS = ["L0", "L1", "L2", "L3"]
@@ -205,19 +206,22 @@ def main() -> int:
             "levels": levels_out,
         })
 
-    # Cross-check against Progress.md markdown table
-    prog_rows = parse_progress_gate3(args.progress)
-    for method in GATE3_METHODS:
-        if method not in prog_rows:
-            errors.append(f"Progress.md: missing Gate 3 table row for {method}")
-        else:
-            for i, lv in enumerate(LEVELS):
-                got = main_table[GATE3_METHODS.index(method)]["levels"][lv]["success_rate"]
-                if abs(got - prog_rows[method][i]) > 1e-9:
-                    errors.append(
-                        f"Progress.md vs gate3_summary mismatch for {method} {lv}: "
-                        f"{prog_rows[method][i]} vs {got}"
-                    )
+    # Cross-check against Progress.md markdown table when present
+    progress_checked = False
+    if args.progress.exists():
+        prog_rows = parse_progress_gate3(args.progress)
+        progress_checked = True
+        for method in GATE3_METHODS:
+            if method not in prog_rows:
+                errors.append(f"Progress.md: missing Gate 3 table row for {method}")
+            else:
+                for i, lv in enumerate(LEVELS):
+                    got = main_table[GATE3_METHODS.index(method)]["levels"][lv]["success_rate"]
+                    if abs(got - prog_rows[method][i]) > 1e-9:
+                        errors.append(
+                            f"Progress.md vs gate3_summary mismatch for {method} {lv}: "
+                            f"{prog_rows[method][i]} vs {got}"
+                        )
 
     # ------------------------------------------------------------------ #
     # A1 statistics
@@ -549,7 +553,7 @@ def main() -> int:
         "schema_version": 1,
         "description": "Single source of truth for the wrap-up report (from persisted results only)",
         "sources": {
-            "root": str(root),
+            "root": "<data_root>",
             "files": [
                 "results/gate3/summary/gate3_summary.json",
                 "results/gate2/summary_v3/gate2_summary.json",
@@ -560,6 +564,7 @@ def main() -> int:
                 "results/analysis/a5_audit/a5_summary.json",
             ],
         },
+        "cross_checks": {"progress_md_checked": bool(progress_checked)},
         "method_labels": {
             m: {"label": LABELS[m], "short": SHORT[m]} for m in GATE3_METHODS
         },
@@ -593,6 +598,29 @@ def main() -> int:
         "feature_probe_t4": feature_probe,
         "audit_a5": audit_section,
     }
+    # Scrub absolute run-specific paths before publishing the report data.
+    root_prefix = str(root).rstrip("/") + "/"
+
+    def _relpath(value: str) -> str:
+        if value.startswith(root_prefix):
+            value = value[len(root_prefix):]
+        value = value.replace(root_prefix, "")
+        # Generic scrub for absolute paths copied from another machine:
+        # /data/<user>/<project>/..., /home/<user>/<repo>/..., /tmp/<dir>/...
+        value = re.sub(r"^/(?:data|home|mnt|share)/[^/]+/[^/]+/", "", value)
+        value = re.sub(r"^/tmp/[^/]+/", "", value)
+        return value
+
+    def _scrub(obj: Any) -> Any:
+        if isinstance(obj, dict):
+            return {k: _scrub(v) for k, v in obj.items()}
+        if isinstance(obj, (list, tuple)):
+            return [_scrub(v) for v in obj]
+        if isinstance(obj, str):
+            return _relpath(obj)
+        return obj
+
+    payload = _scrub(payload)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
     print(f"W1 OK: wrote {args.output} ({args.output.stat().st_size} bytes)")

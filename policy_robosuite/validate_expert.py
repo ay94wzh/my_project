@@ -66,7 +66,10 @@ from pose_noise import wilson_interval
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = REPO_ROOT / "policy_robosuite" / "demos" / "liftrand_eef_delta.hdf5"
-DEFAULT_OUTPUT = "/data/zihan/my_project/results/day3_expert"
+DEFAULT_OUTPUT = os.environ.get(
+    "CAM_POSE_VALIDATE_EXPERT_OUTPUT",
+    str(REPO_ROOT.parent / "cam_pose_results" / "day3_expert"),
+)
 TAKEOVER_FRACTIONS = (0.15, 0.30, 0.45, 0.60)
 
 

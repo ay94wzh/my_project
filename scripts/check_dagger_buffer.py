@@ -12,6 +12,7 @@ Checks:
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 from pathlib import Path
@@ -39,9 +40,10 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--buffer", required=True)
     parser.add_argument(
         "--stats_json",
-        default=(
-            "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/"
-            "dataset_stats.json"
+        default=str(
+            Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
+            / "table1_smolvla_lift_with_conditioning_seed_0"
+            / "dataset_stats.json"
         ),
     )
     parser.add_argument("--max_action_z", type=float, default=5.0)

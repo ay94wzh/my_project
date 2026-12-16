@@ -16,10 +16,10 @@ every environment step, and writes an MP4 with:
 Example (round 1 uses the frozen base policy)::
 
     CUDA_VISIBLE_DEVICES=0 python scripts/render_dagger_rollout_video.py \
-        --ckpt /data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth \
-        --tau_json /data/zihan/my_project/results/day3_trigger/trigger_calibration.json \
+        --ckpt <data_root>/table1_smolvla_lift_with_conditioning_seed_0/epoch_30000.pth \
+        --tau_json <data_root>/results/day3_trigger/trigger_calibration.json \
         --tau_source episode --level L3 --seed 9 \
-        --output /data/zihan/my_project/results/gate2/video_expert_rescue/round1_L3_seed9.mp4
+        --output <data_root>/results/gate2/video_expert_rescue/round1_L3_seed9.mp4
 
 The episode is deterministic given the same checkpoint/config/noise seed, so
 the rendered rollout matches the corresponding entry in
@@ -30,6 +30,7 @@ at least one intervention by default).
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import random
 import sys
@@ -62,7 +63,12 @@ from eval_noisy_pose import (  # noqa: E402
 from pose_noise import LEVELS, pose_noise_sample_to_record  # noqa: E402
 from uncertainty_trigger import FlowProbeSampler, TriggerConfig  # noqa: E402
 
-DEFAULT_TAU = "/data/zihan/my_project/results/day3_trigger/trigger_calibration.json"
+DEFAULT_TAU = str(
+    Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
+    / "results"
+    / "day3_trigger"
+    / "trigger_calibration.json"
+)
 IMAGE_SIZE = 512
 BANNER_TOP = 84
 BANNER_BOTTOM = 48

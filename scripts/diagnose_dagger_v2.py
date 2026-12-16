@@ -17,15 +17,16 @@ window.
 Run on the training server (CPU only), e.g.::
 
     python scripts/diagnose_dagger_v2.py \
-        --stats_json /data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/dataset_stats.json \
-        --uncertainty_root /data/zihan/my_project/dagger_runs/uncertainty_v2 \
-        --random_root /data/zihan/my_project/dagger_runs/random_v2 \
-        --output /data/zihan/my_project/results/gate2/v2_forensics.json
+        --stats_json <data_root>/table1_smolvla_lift_with_conditioning_seed_0/dataset_stats.json \
+        --uncertainty_root <data_root>/dagger_runs/uncertainty_v2 \
+        --random_root <data_root>/dagger_runs/random_v2 \
+        --output <data_root>/results/gate2/v2_forensics.json
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 import time
@@ -251,24 +252,26 @@ def _analyze_buffer(
 
 def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    data_root = Path(os.environ.get("CAM_POSE_DATA_ROOT", "."))
     parser.add_argument(
         "--stats_json",
-        default=(
-            "/data/zihan/my_project/table1_smolvla_lift_with_conditioning_seed_0/"
-            "dataset_stats.json"
+        default=str(
+            data_root
+            / "table1_smolvla_lift_with_conditioning_seed_0"
+            / "dataset_stats.json"
         ),
     )
     parser.add_argument(
         "--uncertainty_root",
-        default="/data/zihan/my_project/dagger_runs/uncertainty_v2",
+        default=str(data_root / "dagger_runs" / "uncertainty_v2"),
     )
     parser.add_argument(
         "--random_root",
-        default="/data/zihan/my_project/dagger_runs/random_v2",
+        default=str(data_root / "dagger_runs" / "random_v2"),
     )
     parser.add_argument(
         "--output",
-        default="/data/zihan/my_project/results/gate2/v2_forensics.json",
+        default=str(data_root / "results" / "gate2" / "v2_forensics.json"),
     )
     return parser.parse_args(argv)
 

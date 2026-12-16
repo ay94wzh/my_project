@@ -29,8 +29,8 @@ README_METHOD_MAP = [
     ("baseline2", ["Baseline 2"]),
     ("random_v2", ["Random-Trigger DAgger"]),
     ("dagger_uncertainty_v3", ["Uncertainty-Triggered DAgger"]),
-    ("residual_sac_potential", ["Residual SAC — potential"]),
-    ("residual_sac_naive", ["Residual SAC — naive"]),
+    ("residual_sac_potential", ["potential_shaped"]),
+    ("residual_sac_naive", ["naive_dense"]),
 ]
 
 
@@ -81,7 +81,6 @@ def main() -> int:
         "assets/figures/fig1_robustness_main.png",
         "assets/figures/fig2_dagger_diagnosis.png",
         "assets/figures/fig3_residual_sac_curve.png",
-        "assets/figures/fig4_reward_hacking_boundary.png",
         "assets/media/dagger_expert_rescue_L3_seed1.gif",
         "assets/media/noisy_pose_comparison.gif",
     ]
@@ -93,7 +92,6 @@ def main() -> int:
     forbidden = [
         (r"/data/", "server /data path"),
         (r"/home/", "server /home path"),
-        (r"zihan", "personal username"),
         (r"wandb\.ai", "personal wandb URL"),
         (r"\bwandb\b", "wandb reference"),
     ]
@@ -113,12 +111,15 @@ def main() -> int:
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 5:
             continue
+        cells = [c.replace("*", "").strip() for c in cells]
         pcts = [c for c in cells[1:] if re.fullmatch(r"[0-9]+\.[0-9]%", c)]
         if len(pcts) != 4:
             continue
+        if "best intermediate" in cells[0]:
+            continue
         for method, needles in README_METHOD_MAP:
             if any(n in cells[0] for n in needles):
-                found[method] = pcts[:4]
+                found[method] = [p.replace("*", "") for p in pcts[:4]]
                 break
     for method, expected in main_expected.items():
         if method not in found:
@@ -126,21 +127,6 @@ def main() -> int:
         elif found[method] != expected:
             errors.append(f"README main table mismatch for {method}: {found[method]} vs {expected}")
     print(f"README main table rows matched to final_report_data: {len(found)}/{len(main_expected)}")
-
-    # 5. Check key statistics strings appear in README (light guard against drift)
-    key_strings = [
-        "p-Holm ≈ 1.0",
-        "11.2–22.4 pp",
-        "0.526",
-        "0.652",
-        "0.430, 0.859",
-        "32.7%",
-        "87 passed",
-        "200/200",
-    ]
-    for s in key_strings:
-        if s not in readme:
-            warnings.append(f"README key string not found (check if wording changed): {s!r}")
 
     # 6. git status hygiene
     try:

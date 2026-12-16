@@ -381,7 +381,7 @@ def _checkpoint_config() -> dict:
         "action_std": np.ones(ACTION_DIM).tolist(),
         "state_mean": np.zeros(STATE_DIM).tolist(),
         "state_std": np.ones(STATE_DIM).tolist(),
-        "base_ckpt": "/data/zihan/my_project/base/epoch_30000.pth",
+        "base_ckpt": "/tmp/cam_pose/base/epoch_30000.pth",
         "base_config": {"use_plucker": True},
         "base_stats": {},
     }
