@@ -4,11 +4,11 @@
 
 Built on *Do You Know Where Your Camera Is?* (ICRA 2026), which noted that camera pose estimation errors can compound with downstream control. We build a 4-level paired perturbation benchmark (`L0`–`L3`, 50 seeds/level) on RoboSuite `LiftRand` and test whether online post-training can recover closed-loop performance. **Neither online method passed its pre-registered gate**; instead, full statistical and mechanistic diagnostics pinpoint *why* they fail and how to fix them.
 
-&lt;p align=&quot;center&quot;&gt;
-  &lt;img src=&quot;assets/media/dagger_expert_rescue_L3_seed1.gif&quot; alt=&quot;DAgger expert rescue at L3 seed 1&quot; width=&quot;360&quot;&gt;
-  &amp;nbsp;&amp;nbsp;
-  &lt;img src=&quot;assets/media/noisy_pose_comparison.gif&quot; alt=&quot;Same-seed L2 comparison: Baseline 1 fails, Residual SAC naive succeeds&quot; width=&quot;480&quot;&gt;
-&lt;/p&gt;
+<p align="center">
+  <img src="assets/media/dagger_expert_rescue_L3_seed1.gif" alt="DAgger expert rescue at L3 seed 1" width="360">
+  &nbsp;&nbsp;
+  <img src="assets/media/noisy_pose_comparison.gif" alt="Same-seed L2 comparison: Baseline 1 fails, Residual SAC naive succeeds" width="480">
+</p>
 
 *Left: L3 expert takeover demo (`0–29` autonomous → `30–61` expert rescue → `62–85` autonomous handback → success). Right: same-seed L2 comparison (Baseline 1 fails vs. Residual SAC naive succeeds).*
 
@@ -30,7 +30,9 @@ Built on *Do You Know Where Your Camera Is?* (ICRA 2026), which noted that camer
 - **Statistical note:** All 20 method×level comparisons vs. Baseline 2 are non-significant after Holm correction (`p-Holm ≈ 1.0`, paired exact McNemar). At `n=50`, 80%-power MDE is 11–22 pp, so non-significance does not imply equivalence.
 - **Checkpoint curve:** On intermediate 50-seed evals (10k–50k), Residual SAC `naive` peaked at **20k–40k** (`L0 54%`, `L2 40%`, `L3 28%`) before degrading at 50k, yet no single checkpoint met Gate 3 (`L0 ≥ 50%` and `L2/L3 ≥ +15%` vs. Baseline 2).
 
+![Six-method robustness curves across L0–L3](assets/figures/fig1_robustness_main.png)
 
+*Success rate (50 paired seeds) for all six methods across L0–L3. Error bars are bootstrap 95% CIs; all method×level comparisons vs. Baseline 2 are non-significant after Holm correction (`p-Holm ≈ 1.0`).*
 
 ---
 
@@ -45,7 +47,9 @@ Unfreezing `plucker_encoder` while keeping `SmolVLM2` frozen caused an **interfa
 - **8.0%** drift across 3 DAgger rounds (single tensor up to **19.1%**) collapsed L0 to **26%**.
 - Freezing all 9 front-end tensors (`plucker_encoder`, `plucker_out_proj`, `vision_fusion_proj`), reloading from the base checkpoint each round, and tuning only the Action Expert (`lr=1e-5`, 500 steps) restored L0 to **52.0%**.
 
+![DAgger front-end fix and flow-variance trigger ROC](assets/figures/fig2_dagger_diagnosis.png)
 
+*Left: freezing the front-end interface and reloading from the base checkpoint restores clean-view accuracy across DAgger versions (v1 → v2 → v3: 26% → 38% → 52%). Right: ROC curves on the 40-episode trigger calibration set; the stall flag matches every failure but is retrospective (median first trigger step 90/150).*
 
 ### 3. Single-Model Flow Variance Is "Confidently Wrong" Under Calibration Bias
 On the 40-episode calibration set (32 fail / 8 success), flow-matching sample variance failed as an early OOD trigger:
@@ -57,9 +61,13 @@ On the 40-episode calibration set (32 fail / 8 success), flow-matching sample va
 - **Non-monotonic training & weak frozen features:** Both SAC runs degraded after 20k–30k steps. Linear Ridge probing of frozen `z_vision_raw` decoded the relative object vector with only **$R^2 = 0.276$** (MAE **5.49 cm**), limiting residual visual servoing.
 - **Reward-hacking boundary:** Neither run exhibited hover hacking (Fisher `p ≥ 0.42`). A 600-point parameter grid explains why: under our negative distance penalty (`α=2, β=0.5, R=10`), a 2 cm hover earns **−6.00** vs. **−0.14** for success (**non-hackable**). Setting `β=0` flips the ordering (success **−7.14** < hover **−6.00**), with 32.7% of grid points hackable.
 
+![Residual SAC checkpoint curves](assets/figures/fig3_residual_sac_curve.png)
 
+*L0/L2/L3 success across 10k–50k Residual SAC checkpoints (50 paired seeds each). Dashed/dotted lines are Baseline 1/2 references; `naive_dense` peaks at 20k–40k and both runs degrade by 50k.*
 
+![Reward-hacking parameter boundary](assets/figures/fig4_reward_hacking_boundary.png)
 
+*Left: hackable fraction over the 600-point parameter grid (β vs. R_success). Right: fixed actual trajectory scale (α=2, horizon=150, hover=2 cm); the white star marks this run (β=0.5, R=10), which lies in the non-hackable region (hover −6.00 vs. success −0.14).*
 
 ---
 
@@ -74,17 +82,17 @@ On the 40-episode calibration set (32 fail / 8 success), flow-matching sample va
 
 - **Unit tests:** `pytest tests/` → **87 passed** (CPU-only: SE(3) noise, expert alignment, DAgger buffer/fine-tuning, trigger calibration, reward shaping, Residual SAC).
 - **Data audit:** All 6 methods have **200/200** paired records (`1,200` total) with identical noise realizations, zero summary recomputation mismatches, and zero exact train/test camera duplicates.
-- **Single source of truth:** All numbers and figures are generated from [results/final\_report\_data.json](https://www.google.com/search?q=results%2Ffinal_report_data.json).
+- **Single source of truth:** All numbers and figures are generated from [results/final\_report\_data.json](results/final_report_data.json).
 
-&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;Known limitations &amp; audit details&lt;/b&gt;&lt;/summary&gt;
+<details>
+<summary><b>Known limitations &amp; audit details</b></summary>
 
 1. `ResidualNoisyPoseEvaluator` did not log `init_state_sha1_16` (0/200 vs. 200/200 identical hashes for the other four methods).
 2. Residual SAC is single-seed and non-deterministic across GPU runs (diagnostic 20k vs. 50k-run step-20k flipped 5/40 paired L0/L2 outcomes); 50-seed checkpoint curves are the primary reference.
 3. Trigger calibration used 40 episodes (8 successes, wide CIs) and `stall_window=40`, whereas DAgger v3 used `stall_window=20`.
 4. Gate 0 (56%) vs. Gate 1 L0 (52%) agree on 44/50 seeds (`McNemar p=0.688`); the difference comes from global RNG (`eval.py`) vs. per-replan seeded RNG (`NoisyPoseEvaluator`).
 
-&lt;/details&gt;
+</details>
 
 ---
 
@@ -104,13 +112,13 @@ pytest tests/
 python scripts/plot_final_figures.py
 ```
 
-Original upstream installation, datasets, and training instructions are preserved in [README\_UPSTREAM.md](https://www.google.com/search?q=README_UPSTREAM.md).
+Original upstream installation, datasets, and training instructions are preserved in [README\_UPSTREAM.md](README_UPSTREAM.md).
 
 ---
 
 ## Citation
 
-Built on [ripl/CamPoseOpensource](https://www.google.com/search?q=README_UPSTREAM.md) (*Do You Know Where Your Camera Is? View-Invariant Policy Learning with Camera Conditioning*, Jiang et al., ICRA 2026).
+Built on [ripl/CamPoseOpensource](https://github.com/ripl/CamPoseOpensource) (*Do You Know Where Your Camera Is? View-Invariant Policy Learning with Camera Conditioning*, Jiang et al., ICRA 2026).
 
 ```bibtex
 @inproceedings{jiang2026knowyourcamera,
