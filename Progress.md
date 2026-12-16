@@ -22,7 +22,18 @@
 7. wandb 账号：Gate 0 完成后已于 2026-12-11 切换至新账号 `zihanwa23`（entity `zihanwa23-tsinghua-university`）；旧 Gate 0 run `sbqz1mji` 保留在旧账号，后续所有 run 使用新账号。
 8. 分阶段学习率策略：Gate 0 复现论文基线时保留 SmolVLA wrapper 中硬编码的 `lr=1e-4`、`weight_decay=1e-3`，Gate 0 完成前不修改；进入 Baseline 2 / 方法 A 后改为读取 `args.lr` / `args.weight_decay`，二次微调 lr 使用 `2e-5 ~ 5e-5`。
 
-## 当前状态（2026-12-11）
+## 当前状态（2026-12-16，Wrap-up Ready）
+
+- **状态**：全部实验（Gate 0–3、B6 checkpoint 曲线、A1/A3/A4/A5 诊断）与收尾汇报包装（W1–W6）已完成；**停在 `git commit` 前**，待用户查核后手动提交/推送。全流程 100% CPU-only，未启动任何新训练或评测。
+- **W1（数据真相源）**：新增 `scripts/export_report_data.py`，从服务器已落盘结果导出轻量 `results/final_report_data.json`（338.7 KB）；自动交叉核验 `Progress.md` Gate 3 主表、gate2/gate3、A1、A4 600 点网格、B6 checkpoint 曲线与 A5 审计（summary 重算 0 mismatch、noise 200/200 完全一致、checkpoint SHA 全部匹配），全部通过。
+- **W2（4 张核心图）**：新增 `scripts/plot_final_figures.py`，输出 `assets/figures/fig1_robustness_main.png`（0.14 MB）、`fig2_dagger_diagnosis.png`（0.18 MB）、`fig3_residual_sac_curve.png`（0.16 MB）、`fig4_reward_hacking_boundary.png`（0.18 MB）；均 < 1 MB，配色通过 dataviz validator（6-series light palette PASS，contrast WARN 由 README 数据表 + 图例补偿）。
+- **W3（2 组展示 GIF）**：新增 `scripts/make_showcase_gifs.py`，输出 `assets/media/dagger_expert_rescue_L3_seed1.gif`（512×656，87 帧，1.02 MB）与 `assets/media/noisy_pose_comparison.gif`（512×256，120 帧，1.41 MB；同 seed L2 seed 5：Baseline 1 FAIL vs Residual SAC naive SUCCESS）；均 < 3 MB。
+- **W4（项目主页 README）**：原上游 `README.md` 保留为 `README_UPSTREAM.md`；重写根目录 `README.md`（TL;DR、6 方法主表 + B6 最佳 checkpoint 注记 + A1 统计边界、图/GIF 展示区、四大发现、审计摘要与已知局限、2 条下一步、代码结构/复现入口、原论文引用）；无服务器绝对路径、无个人 wandb 信息；主表 6/6 行与 `final_report_data.json` 逐项一致。
+- **W5（面试速查稿）**：新增 `docs/INTERVIEW_BRIEF.md`（30 秒开场白、3 条中文 + 3 条英文简历 bullet、6 个深挖 Q&A、关键数字速查表），数字与 `final_report_data.json` 对齐。
+- **W6（验收）**：`pytest tests/` → **87 passed**；新增 `scripts/verify_wrapup_assets.py` 静态验收通过（README 6 个资产链接全部存在，资产尺寸合规，README 无隐私路径，git status 无 `.pth/.hdf5/.mp4/.log` 混入，主表 6/6 一致）；新增/修改文件：`README.md`、`README_UPSTREAM.md`、`assets/`、`docs/INTERVIEW_BRIEF.md`、`results/final_report_data.json`、`scripts/{export_report_data,plot_final_figures,make_showcase_gifs,verify_wrapup_assets}.py`。
+- 历史阶段的详细记录见下方阶段日志（保持原样，供追溯）。
+
+## 历史状态记录（截至 2026-12-11）
 
 ### 已完成
 
