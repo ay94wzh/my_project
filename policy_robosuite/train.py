@@ -2,6 +2,7 @@ import os
 
 import json
 import time
+import math
 import torch
 import argparse
 import tqdm
@@ -77,9 +78,18 @@ def main(args, ckpt=None):
     
     optimizer = policy.configure_optimizers()
     if args.policy_class == 'smolvla':
-        steps_per_epoch = len(train_dataloader)
-        total_steps = args.num_epochs * steps_per_epoch
+        micro_batches_per_epoch = len(train_dataloader)
+        optimizer_steps_per_epoch = math.ceil(micro_batches_per_epoch / args.grad_accum_steps)
+        total_steps = args.num_epochs * optimizer_steps_per_epoch
         scheduler = cosine_schedule_with_warmup(optimizer, 0.05 * total_steps, total_steps)
+        print(
+            f"Gradient accumulation: micro_batch={args.batch_size}, "
+            f"accum={args.grad_accum_steps}, "
+            f"effective_batch={args.batch_size * args.grad_accum_steps}, "
+            f"micro_batches/epoch={micro_batches_per_epoch}, "
+            f"optimizer_steps/epoch={optimizer_steps_per_epoch}, "
+            f"total_optimizer_steps={total_steps}"
+        )
     else:
         scheduler = constant_schedule(optimizer)
     
@@ -168,18 +178,35 @@ def main(args, ckpt=None):
         # Training
         train_history = []
         policy.train()
-        for data in train_dataloader:
+        optimizer.zero_grad(set_to_none=True)
+        accum_steps = args.grad_accum_steps
+        micro_batches = len(train_dataloader)
+        dataset_size = len(train_dataloader.dataset)
+        effective_batch = args.batch_size * accum_steps
+
+        for micro_idx, data in enumerate(train_dataloader):
             with torch.autocast("cuda", dtype=torch.bfloat16) if args.use_fp16 else nullcontext():
                 forward_dict = policy(data)
                 loss = forward_dict['loss']
-            
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(policy.parameters(), max_norm=1.0)
-            optimizer.step()
-            wandb.log({'lr': optimizer.param_groups[0]['lr']}, step=epoch)
-            optimizer.zero_grad(set_to_none=True)
-            scheduler.step()
+
+            # Gradient accumulation. Weight each micro-batch by its sample count
+            # so the final partial accumulation group matches the paper's last
+            # partial batch (200 demos = 70 + 70 + 60 with batch_size=70).
+            group_idx = micro_idx // accum_steps
+            group_start = group_idx * effective_batch
+            group_samples = min(effective_batch, dataset_size - group_start)
+            micro_bs = data['qpos'].shape[0]
+            (loss * (micro_bs / group_samples)).backward()
+
             train_history.append(detach_dict(forward_dict))
+
+            is_last_micro = (micro_idx + 1) == micro_batches
+            if (micro_idx + 1) % accum_steps == 0 or is_last_micro:
+                torch.nn.utils.clip_grad_norm_(policy.parameters(), max_norm=1.0)
+                optimizer.step()
+                scheduler.step()
+                optimizer.zero_grad(set_to_none=True)
+                wandb.log({'lr': optimizer.param_groups[0]['lr']}, step=epoch)
         
         epoch_summary = compute_dict_mean(train_history)
         for k, v in epoch_summary.items():
@@ -221,7 +248,9 @@ if __name__ == '__main__':
     parser.add_argument('--default_cam', type=str2bool, default=False, help='When true, use default agentview pose for all cameras (duplicate if >1)')
 
     # Training config
-    parser.add_argument('--batch_size', default=70, type=int, help='batch_size')
+    parser.add_argument('--batch_size', default=70, type=int, help='micro batch size')
+    parser.add_argument('--grad_accum_steps', default=1, type=int,
+                        help='gradient accumulation steps; effective batch = batch_size * grad_accum_steps')
     parser.add_argument('--seed', default=0, type=int, help='seed')
     parser.add_argument('--num_epochs', default=30_001, type=int, help='num_epochs')
     parser.add_argument('--eval_start_epoch', type=int, default=20_000, help='start evaluating 50 at this epoch')
@@ -269,6 +298,9 @@ if __name__ == '__main__':
     parser.add_argument('--train_expert_only', type=str2bool, default=False, help='train only the action expert; freeze VLM')
 
     args = parser.parse_args()
+
+    if args.grad_accum_steps < 1:
+        raise ValueError('--grad_accum_steps must be >= 1')
 
     group = args.name[:-7] # remove the seed from the name
 

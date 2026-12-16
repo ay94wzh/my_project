@@ -705,13 +705,14 @@ class SmolVLAPolicyWrapper(nn.Module):
             use_plucker=args.use_plucker,
         )
         self.policy = SmolVLAPolicy(cfg)
-        # TEMP: Override optimizer hyperparameters from args
+        # Optimizer hyperparameters come from args; the defaults preserve the
+        # original repo values when older configs do not define them.
         self._optimizer = torch.optim.AdamW(
-            self.policy.parameters(), 
-            lr=1e-4, 
-            betas=(0.9, 0.999), 
+            self.policy.parameters(),
+            lr=float(getattr(args, "lr", 1e-4)),
+            betas=(0.9, 0.999),
             eps=1e-8,
-            weight_decay=1e-3,
+            weight_decay=float(getattr(args, "weight_decay", 1e-3)),
         )
 
     def configure_optimizers(self):
