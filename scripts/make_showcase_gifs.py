@@ -68,19 +68,52 @@ def find_video(directory: Path, level: str, seed: int, success: bool) -> Optiona
     return p if p.exists() else None
 
 
+def _records_index(eval_dir: Path) -> Optional[dict]:
+    """Load eval records keyed by (level, seed), if present."""
+    path = eval_dir / "records.jsonl"
+    if not path.exists():
+        return None
+    import json
+    out = {}
+    with path.open() as f:
+        for line in f:
+            if line.strip():
+                r = json.loads(line)
+                out[(str(r["level"]), int(r["seed"]))] = r
+    return out
+
+
+def is_clear_visual_success(eval_dir: Path, level: str, seed: int, min_lift_m: float = 0.15) -> bool:
+    """Require a visually convincing success (clear lift), not a marginal 4 cm lift."""
+    idx = _records_index(eval_dir)
+    if idx is None:
+        return True
+    r = idx.get((level, seed))
+    if r is None:
+        return False
+    return bool(r.get("success")) and bool(r.get("lifted_any")) and (
+        float(r.get("max_lift_height_m") or 0.0) >= min_lift_m
+    )
+
+
 def find_comparison_pair(results_dir: Path) -> Tuple[Path, str, Path, str]:
-    """Return (baseline_mp4, baseline_title, other_mp4, other_title)."""
+    """Return (baseline_mp4, baseline_title, other_mp4, other_title).
+
+    Prefer a pair where the other method has a clear visual lift
+    (``max_lift_height_m >= 0.15 m``) rather than a marginal success.
+    """
     baseline_videos = results_dir / "gate1_noisy_pose/videos"
     method_specs = [
         ("Residual SAC naive", results_dir / "gate3/residual_sac_naive_50k/final_eval/videos"),
         ("Baseline 2 (Pose-Jitter)", results_dir / "gate2/baseline2_v2_step500/videos"),
     ]
     for method_label, method_dir in method_specs:
+        eval_dir = method_dir.parent
         for level in ("L2", "L3"):
             for seed in range(10):
                 b = find_video(baseline_videos, level, seed, False)
                 o = find_video(method_dir, level, seed, True)
-                if b is not None and o is not None:
+                if b is not None and o is not None and is_clear_visual_success(eval_dir, level, seed):
                     return (
                         b,
                         f"Baseline 1 · {level} seed {seed}\nFAIL",
@@ -181,8 +214,8 @@ def main() -> int:
     parser.add_argument("--font", default=DEFAULT_FONT)
     parser.add_argument("--baseline-video", type=Path, default=None)
     parser.add_argument("--other-video", type=Path, default=None)
-    parser.add_argument("--baseline-title", default="Baseline 1 · L2 seed 5\nFAIL")
-    parser.add_argument("--other-title", default="Residual SAC naive · L2 seed 5\nSUCCESS")
+    parser.add_argument("--baseline-title", default="Baseline 1 · L2 seed 6\nFAIL")
+    parser.add_argument("--other-title", default="Residual SAC naive · L2 seed 6\nSUCCESS")
     args = parser.parse_args()
 
     expert_src = args.results_dir / "gate2/video_expert_rescue/round1_L3_seed1.mp4"

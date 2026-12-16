@@ -85,7 +85,14 @@ def fig1(data: dict, out: Path) -> None:
     x_labels = ["L0\nClean", "L1\nMild", "L2\nModerate", "L3\nSevere +\nIntrinsic"]
     x = np.arange(len(levels))
     fig, ax = plt.subplots(figsize=(9.2, 5.4))
-    style_axes(ax)
+    # Closed black outer frame; no internal grid/guide lines.
+    for spine in ax.spines.values():
+        spine.set_visible(True)
+        spine.set_color("#000000")
+        spine.set_linewidth(1.2)
+    ax.grid(False)
+    ax.tick_params(direction="out", colors="#000000", labelcolor=INK,
+                   width=1.0, length=3)
     for i, row in enumerate(rows):
         color = CAT[i]
         marker = MARKERS[i]
@@ -107,14 +114,7 @@ def fig1(data: dict, out: Path) -> None:
     ax.set_ylabel("Success rate (%)")
     ax.set_ylim(0, 70)
     ax.set_xlim(-0.25, 3.25)
-    ax.set_title("Noise robustness across four camera-pose levels", loc="left", pad=28)
-    holm_max = data["statistics_a1"]["summary"]["max_holm_p_vs_baseline2"]
-    ax.text(
-        0.0, 1.035,
-        f"n = 50 paired seeds  ·  error bars: bootstrap 95% CI  ·  "
-        f"Holm-corrected McNemar p ≈ {holm_max:.2f} vs Baseline 2 (20 tests)",
-        transform=ax.transAxes, fontsize=8.5, color=INK_2, va="bottom",
-    )
+    ax.set_title("Noise robustness across four camera-pose levels", loc="left", pad=12)
     ax.legend(
         loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3,
         frameon=False, fontsize=8.5, handlelength=2.2, columnspacing=1.6,
@@ -124,17 +124,25 @@ def fig1(data: dict, out: Path) -> None:
 
 
 def fig2(data: dict, out: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.9))
-    # ---- left: v1 -> v2 -> v3 L0 recovery ----
-    ax = axes[0]
-    style_axes(ax)
+    """DAgger front-end freeze fix (single panel, closed black frame, no grid)."""
+    fig, ax = plt.subplots(figsize=(7.2, 4.9))
+
+    # Closed black outer frame; no internal coordinate/grid lines.
+    for spine in ax.spines.values():
+        spine.set_visible(True)
+        spine.set_color("#000000")
+        spine.set_linewidth(1.2)
+    ax.grid(False)
+    ax.tick_params(direction="out", colors="#000000", labelcolor=INK,
+                   width=1.0, length=3)
+
     versions = data["gate2"]["uncertainty_versions"]
     ver_keys = ["v1", "v2", "v3"]
     ver_labels = ["v1\nunfrozen\nfront-end", "v2\nfrozen\nfront-end", "v3\nfrozen +\nbase reload"]
     rates = [100.0 * versions[k]["L0"]["success_rate"] for k in ver_keys]
     counts = [(versions[k]["L0"]["num_success"], versions[k]["L0"]["num_episodes"]) for k in ver_keys]
     x = np.arange(len(ver_keys))
-    bars = ax.bar(x, rates, width=0.48, color=CAT[0], edgecolor="none", zorder=2)
+    ax.bar(x, rates, width=0.48, color=CAT[0], edgecolor="none", zorder=2)
     for xi, r, (k, n) in zip(x, rates, counts):
         ax.text(xi, r + 1.3, f"{r:.0f}%\n({k}/{n})", ha="center", va="bottom",
                 fontsize=9, color=INK)
@@ -142,60 +150,12 @@ def fig2(data: dict, out: Path) -> None:
     ax.text(-0.48, 53.4, "Baseline 1 / Baseline 2: 52%", ha="left", va="bottom",
             fontsize=8, color=INK_2)
     ax.set_xticks(x)
-    ax.set_xticklabels(ver_labels, fontsize=8.5)
+    ax.set_xticklabels(ver_labels, fontsize=8.5, color=INK)
     ax.set_ylabel("L0 Clean success rate (%)")
     ax.set_ylim(0, 68)
     ax.set_xlim(-0.55, 2.55)
-    ax.set_title("Front-end freeze fixes the clean-view collapse", loc="left", pad=26)
-    ax.text(0.0, 1.02,
-            "Uncertainty-Triggered DAgger (50 paired seeds per version)",
-            transform=ax.transAxes, fontsize=8.5, color=INK_2, va="bottom")
-    v3_rounds = data["trigger_a3"]["v3_rounds"]
-    ivs = " → ".join(f"{r['interventions_per_episode_mean']:.2f}" for r in v3_rounds)
-    ax.text(
-        0.0, -0.34,
-        f"v3 interventions / episode across rounds: {ivs}  (not declining)",
-        transform=ax.transAxes, fontsize=8.5, color=INK_2, va="top",
-    )
-
-    # ---- right: trigger ROC diagnostics ----
-    ax = axes[1]
-    style_axes(ax)
-    ax.plot([0, 1], [0, 1], color=INK_2, linewidth=1.2, linestyle=(0, (6, 4)),
-            zorder=1)
-    ep = data["trigger_a3"]["episode_metrics"]["max_sigma"]
-    replan = data["trigger_a3"]["replan_summary"]["warm"]
-    rocs = [
-        (data["trigger_a3"]["roc_episode_max_sigma"], CAT[0],
-         f"Episode-level max σ  (AUC={ep['auc']:.3f}, p={ep['perm_p_one_sided']:.3f})"),
-        (data["trigger_a3"]["roc_replan_warm"], CAT[1],
-         f"Replan-level σ  (AUC={replan['auc']:.3f}, p={replan['cluster_perm_p_one_sided']:.3f})"),
-    ]
-    for pts, color, label in rocs:
-        fpr = [p["fpr"] for p in pts]
-        tpr = [p["tpr"] for p in pts]
-        ax.plot(fpr, tpr, color=color, linewidth=2.0, label=label, zorder=3)
-    ax.set_xlim(-0.02, 1.02)
-    ax.set_ylim(-0.02, 1.02)
-    ax.set_xlabel("False positive rate (success predicted as failure)")
-    ax.set_ylabel("True positive rate (failed episodes)")
-    ax.set_title("Flow-variance trigger ROC on calibration set", loc="left", pad=26)
-    ax.text(0.0, 1.02,
-            "40 episodes (32 failures / 8 successes; stratified bootstrap CI)",
-            transform=ax.transAxes, fontsize=8.5, color=INK_2, va="bottom")
-    ax.legend(loc="upper left", frameon=False, fontsize=8.0, handlelength=2.0,
-              bbox_to_anchor=(0.01, 0.99))
-    stall = data["trigger_a3"]["stall_binary_predictor"]
-    timing = data["trigger_a3"]["stall_timing_by_level"]["L2"]
-    ax.text(
-        0.98, 0.04,
-        f"Stall binary trigger: {stall['tpr']:.2f} TPR / {stall['fpr']:.2f} FPR\n"
-        f"== failure on all 40 episodes\n"
-        f"first stall median step {timing['median_first_stall_step_failure']:.0f}/150\n"
-        "(retrospective failure indicator, not early signal)",
-        transform=ax.transAxes, fontsize=7.8, color=INK_2, ha="right", va="bottom",
-    )
-    fig.subplots_adjust(wspace=0.32, bottom=0.24)
+    ax.set_title("Front-end freeze fixes the clean-view collapse", loc="left", pad=12)
+    fig.subplots_adjust(left=0.13, right=0.97, top=0.89, bottom=0.20)
     save_fig(fig, out)
 
 
@@ -209,6 +169,13 @@ def fig3(data: dict, out: Path) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(12.0, 4.5), sharey=True)
     for ax, (lv, title) in zip(axes, levels):
         style_axes(ax)
+        # Closed black outer frame; keep the gray grid/reference guide lines.
+        for spine in ax.spines.values():
+            spine.set_visible(True)
+            spine.set_color("#000000")
+            spine.set_linewidth(1.2)
+        ax.tick_params(direction="out", colors="#000000", labelcolor=INK,
+                       width=1.0, length=3)
         for i, method in enumerate(("potential", "naive")):
             rs = [r for r in rows if r["method"] == method]
             by_step = {r["step"]: 100.0 * r["levels"][lv]["success_rate"] for r in rs}
@@ -229,15 +196,6 @@ def fig3(data: dict, out: Path) -> None:
             ref_text = f"B1 {b1:.0f}% / B2 {b2:.0f}%"
         else:
             ref_text = f"B1 = B2 {b1:.0f}%"
-        # annotate peak(s) requested by plan
-        if lv == "L2":
-            ax.annotate("naive peak 40%\n@ 20k", xy=(1, 40), xytext=(1.35, 48),
-                        fontsize=7.8, color=INK_2,
-                        arrowprops=dict(arrowstyle="-", color=AXIS, linewidth=0.9))
-        if lv == "L3":
-            ax.annotate("naive peak 28%\n@ 30k", xy=(2, 28), xytext=(2.25, 39),
-                        fontsize=7.8, color=INK_2,
-                        arrowprops=dict(arrowstyle="-", color=AXIS, linewidth=0.9))
         ax.set_xticks(np.arange(len(steps)))
         ax.set_xticklabels(x_labels, fontsize=8.5)
         ax.set_title(f"{title}  ·  {ref_text}", loc="left", fontsize=10)
@@ -256,10 +214,7 @@ def fig3(data: dict, out: Path) -> None:
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.02),
                ncol=4, frameon=False, fontsize=8.5, columnspacing=1.6)
     fig.suptitle("Residual SAC checkpoint curves (L0–L3 × 50 paired seeds)",
-                 x=0.01, ha="left", fontsize=13, fontweight="bold", y=1.10)
-    fig.text(0.01, 1.035,
-             "Best intermediate checkpoints still do not satisfy Gate 3 (L0 ≥ 50% and L2/L3 ≥ +15% relative vs Baseline 2)",
-             fontsize=8.5, color=INK_2, ha="left")
+                 x=0.01, ha="left", fontsize=13, fontweight="bold", y=1.08)
     fig.subplots_adjust(wspace=0.16, bottom=0.16)
     save_fig(fig, out)
 
